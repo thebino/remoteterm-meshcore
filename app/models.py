@@ -608,6 +608,15 @@ class RepeaterLoginResponse(BaseModel):
         default=None,
         description="Optional warning or error message when authentication was not confirmed",
     )
+    is_admin: bool | None = Field(
+        default=None,
+        description=(
+            "Whether the server granted admin rights, as reported in its login reply "
+            "(an empty password logs in via the server's ACL). None when no login "
+            "reply was received or the reply carried no permission byte; legacy "
+            "server firmware always reports false"
+        ),
+    )
 
 
 class RepeaterStatusResponse(BaseModel):

@@ -263,7 +263,7 @@ Web Push is a standalone subsystem in `app/push/`, separate from the fanout modu
 - `POST /contacts/{public_key}/flood-scope-override` — per-contact regional override for flood-routed DMs (same tri-state as the channel endpoint)
 - `POST /contacts/{public_key}/trace`
 - `POST /contacts/{public_key}/path-discovery` — discover forward/return paths, persist the learned direct route, and sync it back to the radio best-effort
-- `POST /contacts/{public_key}/repeater/login` — one attempt on the effective route, then one flood retry on timeout
+- `POST /contacts/{public_key}/repeater/login` — one attempt on the effective route, then one flood retry on timeout; `is_admin` echoes the admin flag of the login reply (null when unknown), so an empty-password login doubles as an ACL check
 - `POST /contacts/{public_key}/repeater/status`
 - `POST /contacts/{public_key}/repeater/lpp-telemetry`
 - `POST /contacts/{public_key}/repeater/neighbors`

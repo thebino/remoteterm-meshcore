@@ -780,6 +780,41 @@ class TestPrepareRepeaterConnection:
         assert response.status == "ok"
         assert response.authenticated is True
         assert response.message is None
+        assert response.is_admin is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("is_admin", [True, False])
+    async def test_reports_admin_flag_from_login_reply(self, is_admin):
+        mc = _mock_mc()
+        contact = _make_contact()
+        subscriptions: dict[EventType, tuple[object, object]] = {}
+
+        def _subscribe(event_type, callback, attribute_filters=None):
+            subscriptions[event_type] = (callback, attribute_filters)
+            return MagicMock(unsubscribe=MagicMock())
+
+        async def _send_login(*args, **kwargs):
+            callback, _filters = subscriptions[EventType.LOGIN_SUCCESS]
+            callback(
+                _radio_result(
+                    EventType.LOGIN_SUCCESS,
+                    {
+                        "pubkey_prefix": KEY_A[:12],
+                        "permissions": int(is_admin),
+                        "is_admin": is_admin,
+                    },
+                )
+            )
+            return _radio_result(EventType.MSG_SENT)
+
+        mc.subscribe = MagicMock(side_effect=_subscribe)
+        mc.commands.send_login = AsyncMock(side_effect=_send_login)
+
+        response = await prepare_repeater_connection(mc, contact, "")
+
+        assert response.status == "ok"
+        assert response.authenticated is True
+        assert response.is_admin is is_admin
 
     @pytest.mark.asyncio
     async def test_returns_error_when_login_rejected(self):
@@ -804,6 +839,7 @@ class TestPrepareRepeaterConnection:
         assert response.status == "error"
         assert response.authenticated is False
         assert "did not confirm this login" in (response.message or "")
+        assert response.is_admin is None
 
     @pytest.mark.asyncio
     async def test_returns_timeout_when_no_login_response(self):

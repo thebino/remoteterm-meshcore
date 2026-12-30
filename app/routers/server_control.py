@@ -241,7 +241,9 @@ async def _attempt_server_login(
     loop = asyncio.get_running_loop()
     login_future = loop.create_future()
 
-    def _resolve_login(event_type: EventType, message: str | None = None) -> None:
+    def _resolve_login(
+        event_type: EventType, message: str | None = None, is_admin: bool | None = None
+    ) -> None:
         if login_future.done():
             return
         login_future.set_result(
@@ -249,12 +251,21 @@ async def _attempt_server_login(
                 status="ok" if event_type == EventType.LOGIN_SUCCESS else "error",
                 authenticated=event_type == EventType.LOGIN_SUCCESS,
                 message=message,
+                is_admin=is_admin,
             )
+        )
+
+    def _on_login_success(event) -> None:
+        payload = event.payload if isinstance(event.payload, dict) else {}
+        is_admin = payload.get("is_admin")
+        _resolve_login(
+            EventType.LOGIN_SUCCESS,
+            is_admin=is_admin if isinstance(is_admin, bool) else None,
         )
 
     success_subscription = mc.subscribe(
         EventType.LOGIN_SUCCESS,
-        lambda _event: _resolve_login(EventType.LOGIN_SUCCESS),
+        _on_login_success,
         attribute_filters={"pubkey_prefix": pubkey_prefix},
     )
     failed_subscription = mc.subscribe(

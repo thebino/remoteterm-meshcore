@@ -499,6 +499,7 @@ export interface RepeaterLoginResponse {
   status: string;
   authenticated: boolean;
   message: string | null;
+  is_admin?: boolean | null;
 }
 
 export interface RepeaterStatusResponse {
